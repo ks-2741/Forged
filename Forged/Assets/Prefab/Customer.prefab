@@ -28,7 +28,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4310118727783109357}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.70710677, z: -0, w: 0.7071068}
+  m_LocalRotation: {x: -0.5, y: -0.5, z: 0.5, w: 0.5}
   m_LocalPosition: {x: 3.0075655, y: 1.135, z: -10.111984}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -37,7 +37,7 @@ Transform:
   - {fileID: 2629875350258435658}
   - {fileID: 9215966926548883890}
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: -90, z: 90}
 --- !u!33 &1313155046293940510
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -132,6 +132,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Customer
   moveSpeed: 2.5
   arriveThreshold: 0.15
+  turnSpeed: 360
+  modelFacingOffset: 191
+  model: {fileID: 0}
+  bobHeight: 0.06
+  stepsPerSecond: 2
   orderText: {fileID: 5803674818174046386}
   patienceSeconds: 20
   moneyPickupPrefab: {fileID: 7241895157862521238, guid: bffdbb56e95d6164dacf325dc4884109, type: 3}

@@ -12148,7 +12148,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CustomerManager
   dayNightCycle: {fileID: 2195690528179935099}
-  customerPrefab: {fileID: 4310118727783109357, guid: d9152ce15f6e6b54594993c235be6f74, type: 3}
+  customerPrefabs:
+  - {fileID: 4310118727783109357, guid: d9152ce15f6e6b54594993c235be6f74, type: 3}
+  - {fileID: 4310118727783109357, guid: d76055f66c836e9488ef89bd458608a9, type: 3}
+  - {fileID: 4310118727783109357, guid: 6272b5e1384b504468794d816b4508c1, type: 3}
   spawnPoint: {fileID: 1265704318}
   standPoints:
   - standSlot: {fileID: 1258101726}
@@ -21640,63 +21643,6 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
---- !u!1001 &5771154872648397220
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 7392588336504678181, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: 75.337
-      objectReference: {fileID: 0}
-    - target: {fileID: 7392588336504678181, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 1.542
-      objectReference: {fileID: 0}
-    - target: {fileID: 7392588336504678181, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -286.444
-      objectReference: {fileID: 0}
-    - target: {fileID: 7392588336504678181, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 0.7071067
-      objectReference: {fileID: 0}
-    - target: {fileID: 7392588336504678181, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: -0.7071068
-      objectReference: {fileID: 0}
-    - target: {fileID: 7392588336504678181, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7392588336504678181, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: -0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7392588336504678181, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7392588336504678181, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7392588336504678181, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7916324566530456991, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
-      propertyPath: m_Name
-      value: polar bear textured(try this one now) (1)
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: 62d3b3825519b3649bf6a163adbe3d88, type: 3}
 --- !u!224 &5934197308379243900
 RectTransform:
   m_ObjectHideFlags: 0
@@ -22628,4 +22574,3 @@ SceneRoots:
   - {fileID: 1822622756}
   - {fileID: 2135943941}
   - {fileID: 296725266}
-  - {fileID: 5771154872648397220}
