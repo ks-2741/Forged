@@ -11,7 +11,8 @@ public class CustomerManager : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private DayNightCycle dayNightCycle;
-    [SerializeField] private GameObject customerPrefab;
+    [Tooltip("One prefab per character model - one is picked at random for each customer. Every prefab needs a Customer component.")]
+    [SerializeField] private GameObject[] customerPrefabs;
     [Tooltip("Point A - where customers walk in from.")]
     [SerializeField] private Transform spawnPoint;
 
@@ -54,6 +55,8 @@ public class CustomerManager : MonoBehaviour
     private readonly List<Customer> activeCustomers = new List<Customer>();
     private readonly List<ItemData> availableOrdersScratch = new List<ItemData>();
     private float spawnTimer;
+    private GameObject lastPrefab;
+    private readonly List<GameObject> prefabChoicesScratch = new List<GameObject>();
 
     private void Awake()
     {
@@ -112,9 +115,10 @@ public class CustomerManager : MonoBehaviour
             return;
         }
 
-        if (customerPrefab == null || spawnPoint == null || despawnPoint == null)
+        GameObject prefab = PickCustomerPrefab();
+        if (prefab == null || spawnPoint == null || despawnPoint == null)
         {
-            Debug.LogWarning("[CustomerManager] Missing Customer Prefab, Spawn Point, or Despawn Point.");
+            Debug.LogWarning("[CustomerManager] Missing Customer Prefabs, Spawn Point, or Despawn Point.");
             return;
         }
 
@@ -131,11 +135,11 @@ public class CustomerManager : MonoBehaviour
             return;
         }
 
-        GameObject obj = Instantiate(customerPrefab, spawnPoint.position, spawnPoint.rotation);
+        GameObject obj = Instantiate(prefab, spawnPoint.position, spawnPoint.rotation);
         Customer customer = obj.GetComponent<Customer>();
         if (customer == null)
         {
-            Debug.LogWarning("[CustomerManager] Customer Prefab has no Customer component.");
+            Debug.LogWarning($"[CustomerManager] {prefab.name} has no Customer component.");
             Destroy(obj);
             return;
         }
@@ -143,11 +147,49 @@ public class CustomerManager : MonoBehaviour
         ItemData order = availableOrdersScratch[Random.Range(0, availableOrdersScratch.Count)];
         StandPoint stand = standPoints[slotIndex];
 
+        lastPrefab = prefab;
         slotOccupied[slotIndex] = true;
         activeCustomers.Add(customer);
         customer.Initialize(this, stand.standSlot, despawnPoint, order, stand.moneyDropPoint);
 
         if (debugLogging) Debug.Log($"[CustomerManager] Spawned customer ordering '{order.itemName}' at slot {slotIndex}.");
+    }
+
+    /// <summary>
+    /// Picks a random prefab from customerPrefabs, skipping empty slots and
+    /// avoiding the same one twice in a row when there's another to choose.
+    /// </summary>
+    private GameObject PickCustomerPrefab()
+    {
+        prefabChoicesScratch.Clear();
+
+        if (customerPrefabs == null)
+        {
+            return null;
+        }
+
+        foreach (GameObject candidate in customerPrefabs)
+        {
+            if (candidate != null && candidate != lastPrefab)
+            {
+                prefabChoicesScratch.Add(candidate);
+            }
+        }
+
+        if (prefabChoicesScratch.Count == 0)
+        {
+            // Only one model assigned (or none at all).
+            foreach (GameObject candidate in customerPrefabs)
+            {
+                if (candidate != null)
+                {
+                    return candidate;
+                }
+            }
+            return null;
+        }
+
+        return prefabChoicesScratch[Random.Range(0, prefabChoicesScratch.Count)];
     }
 
     /// <summary>

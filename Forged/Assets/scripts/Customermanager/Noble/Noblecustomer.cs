@@ -29,6 +29,18 @@ public class NobleCustomer : MonoBehaviour, IInteractable
     [SerializeField] private float moveSpeed = 2f;
     [SerializeField] private float arriveThreshold = 0.15f;
 
+    [Header("Turning")]
+    [Tooltip("How fast this character turns, in degrees per second.")]
+    [SerializeField] private float turnSpeed = 360f;
+    [Tooltip("If the model walks sideways or backwards, try 90, -90 or 180.")]
+    [SerializeField] private float modelFacingOffset = 0f;
+
+    [Header("Walk Bob (optional)")]
+    [Tooltip("The CHILD object holding the mesh. Leave empty for no bob.")]
+    [SerializeField] private Transform model;
+    [SerializeField] private float bobHeight = 0.06f;
+    [SerializeField] private float stepsPerSecond = 2f;
+
     [Header("Order Display")]
     [Tooltip("Child TextMesh positioned above the noble's head.")]
     [SerializeField] private TextMesh orderText;
@@ -66,6 +78,8 @@ public class NobleCustomer : MonoBehaviour, IInteractable
     private int standIndex;
     private bool releaseStandOnDespawn;
     private Camera mainCamera;
+    private Vector3 modelRestPosition;
+    private float walkTimer;
 
     public NobleOrder Order => order;
 
@@ -82,23 +96,47 @@ public class NobleCustomer : MonoBehaviour, IInteractable
         state = State.WalkingToSlot;
         mainCamera = Camera.main;
 
+        if (model == transform)
+        {
+            Debug.LogWarning("Model must be a child object, not the character itself. Bob disabled.", this);
+            model = null;
+        }
+
+        if (model != null)
+        {
+            modelRestPosition = model.localPosition;
+        }
+
+        // Spawn already facing the way they're about to walk.
+        Vector3 startDirection = Flatten(standSlot.position - transform.position);
+        if (startDirection.sqrMagnitude > 0.001f)
+        {
+            transform.rotation = FacingRotation(startDirection);
+        }
+
         if (orderText != null)
         {
             orderText.text = "";
         }
     }
 
-    private void Update()
+    private void LateUpdate()
     {
+        // Billboard the text after the body has turned, so it always faces the camera.
         if (orderText != null && mainCamera != null)
         {
             orderText.transform.forward = orderText.transform.position - mainCamera.transform.position;
         }
+    }
+
+    private void Update()
+    {
+        bool isWalking = false;
 
         switch (state)
         {
             case State.WalkingToSlot:
-                MoveTowards(standSlot.position);
+                isWalking = WalkTowards(standSlot.position);
                 if (HasArrived(standSlot.position))
                 {
                     Arrive();
@@ -106,6 +144,7 @@ public class NobleCustomer : MonoBehaviour, IInteractable
                 break;
 
             case State.Presenting:
+                FaceStandSlot();
                 timer -= Time.deltaTime;
                 if (timer <= 0f)
                 {
@@ -117,6 +156,7 @@ public class NobleCustomer : MonoBehaviour, IInteractable
                 break;
 
             case State.Waiting:
+                FaceStandSlot();
                 timer -= Time.deltaTime;
                 if (timer <= 0f)
                 {
@@ -131,25 +171,81 @@ public class NobleCustomer : MonoBehaviour, IInteractable
                 break;
 
             case State.Leaving:
-                MoveTowards(despawnPoint.position);
+                isWalking = WalkTowards(despawnPoint.position);
                 if (HasArrived(despawnPoint.position))
                 {
                     Despawn();
                 }
                 break;
         }
+
+        UpdateBob(isWalking);
     }
 
-    private void MoveTowards(Vector3 target)
+    /// <summary>Turns towards the target, and walks once roughly facing it. Returns true if they moved.</summary>
+    private bool WalkTowards(Vector3 target)
     {
         Vector3 flatTarget = new Vector3(target.x, transform.position.y, target.z);
-        transform.position = Vector3.MoveTowards(transform.position, flatTarget, moveSpeed * Time.deltaTime);
-
         Vector3 direction = flatTarget - transform.position;
+
         if (direction.sqrMagnitude > 0.001f)
         {
-            transform.rotation = Quaternion.LookRotation(direction);
+            Quaternion wanted = FacingRotation(direction);
+            TurnTowards(wanted);
+
+            // Still mostly facing the wrong way - finish turning before stepping.
+            if (Quaternion.Angle(transform.rotation, wanted) > 45f)
+            {
+                return false;
+            }
         }
+
+        transform.position = Vector3.MoveTowards(transform.position, flatTarget, moveSpeed * Time.deltaTime);
+        return true;
+    }
+
+    /// <summary>Smoothly turns to match the stand slot's blue (Z) arrow.</summary>
+    private void FaceStandSlot()
+    {
+        Vector3 facing = Flatten(standSlot.forward);
+        if (facing.sqrMagnitude > 0.001f)
+        {
+            TurnTowards(FacingRotation(facing));
+        }
+    }
+
+    private Quaternion FacingRotation(Vector3 direction)
+    {
+        return Quaternion.LookRotation(direction) * Quaternion.Euler(0f, modelFacingOffset, 0f);
+    }
+
+    private void TurnTowards(Quaternion wanted)
+    {
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, wanted, turnSpeed * Time.deltaTime);
+    }
+
+    private static Vector3 Flatten(Vector3 vector)
+    {
+        return new Vector3(vector.x, 0f, vector.z);
+    }
+
+    private void UpdateBob(bool isWalking)
+    {
+        if (model == null)
+        {
+            return;
+        }
+
+        if (!isWalking)
+        {
+            walkTimer = 0f;
+            model.localPosition = Vector3.MoveTowards(model.localPosition, modelRestPosition, Time.deltaTime);
+            return;
+        }
+
+        walkTimer += Time.deltaTime;
+        float lift = Mathf.Abs(Mathf.Sin(walkTimer * stepsPerSecond * Mathf.PI)) * bobHeight;
+        model.localPosition = modelRestPosition + Vector3.up * lift;
     }
 
     private bool HasArrived(Vector3 target)

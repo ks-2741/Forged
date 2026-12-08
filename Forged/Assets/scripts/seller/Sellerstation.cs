@@ -3,8 +3,9 @@ using UnityEngine;
 /// <summary>
 /// Put this on the seller prefab alongside Placeable. SellerSpawner calls
 /// Initialize right after spawning it at night, which sends it walking to
-/// its Stand Point before it becomes interactable. On day start it
-/// automatically walks off to the despawn point and destroys itself.
+/// its Stand Point before it becomes interactable. Once there it turns to
+/// face the same way as the Stand Point's blue (Z) arrow. On day start it
+/// turns, walks off to the despawn point and destroys itself.
 /// Left-clicking it (via PlayerInteractor, only once it's arrived at its
 /// stand point, and only at night) toggles YOUR existing Shop Panel
 /// open/closed. Wire your UI buttons directly to this component's public
@@ -36,6 +37,18 @@ public class SellerStation : MonoBehaviour, IInteractable
     [SerializeField] private float moveSpeed = 2.5f;
     [SerializeField] private float arriveThreshold = 0.15f;
 
+    [Header("Turning")]
+    [Tooltip("How fast the seller turns, in degrees per second.")]
+    [SerializeField] private float turnSpeed = 360f;
+    [Tooltip("If the model walks sideways or backwards, try 90, -90 or 180.")]
+    [SerializeField] private float modelFacingOffset = 0f;
+
+    [Header("Walk Bob (optional)")]
+    [Tooltip("The CHILD object holding the seller's mesh. Leave empty for no bob.")]
+    [SerializeField] private Transform model;
+    [SerializeField] private float bobHeight = 0.06f;
+    [SerializeField] private float stepsPerSecond = 2f;
+
     [Header("Debug")]
     [SerializeField] private bool debugLogging = true;
 
@@ -44,12 +57,26 @@ public class SellerStation : MonoBehaviour, IInteractable
     private Transform despawnPoint;
     private State state;
 
+    private Vector3 modelRestPosition;
+    private float walkTimer;
+
     public bool IsShopOpen { get; private set; }
     public bool HasArrived => state == State.Standing;
 
     private void Awake()
     {
         Instance = this;
+
+        if (model == transform)
+        {
+            Debug.LogWarning("[SellerStation] Model must be a child object, not the seller itself. Bob disabled.");
+            model = null;
+        }
+
+        if (model != null)
+        {
+            modelRestPosition = model.localPosition;
+        }
     }
 
     private void OnDestroy()
@@ -81,6 +108,16 @@ public class SellerStation : MonoBehaviour, IInteractable
         deliveryPoint = delivery;
         state = State.Entering;
 
+        // Spawn already facing the way he's about to walk.
+        if (standPoint != null)
+        {
+            Vector3 direction = Flatten(standPoint.position - transform.position);
+            if (direction.sqrMagnitude > 0.001f)
+            {
+                transform.rotation = FacingRotation(direction);
+            }
+        }
+
         if (shopPanel != null)
         {
             shopPanel.SetActive(false);
@@ -94,6 +131,8 @@ public class SellerStation : MonoBehaviour, IInteractable
 
     private void Update()
     {
+        bool isWalking = false;
+
         switch (state)
         {
             case State.Entering:
@@ -102,11 +141,23 @@ public class SellerStation : MonoBehaviour, IInteractable
                     state = State.Standing;
                     break;
                 }
-                MoveTowards(standPoint.position);
+                isWalking = WalkTowards(standPoint.position);
                 if (HasArrivedAt(standPoint.position))
                 {
                     state = State.Standing;
                     if (debugLogging) Debug.Log("[SellerStation] Arrived at stand point - open for business.");
+                }
+                break;
+
+            case State.Standing:
+                // Smoothly turn to match the Stand Point's blue arrow.
+                if (standPoint != null)
+                {
+                    Vector3 facing = Flatten(standPoint.forward);
+                    if (facing.sqrMagnitude > 0.001f)
+                    {
+                        TurnTowards(FacingRotation(facing));
+                    }
                 }
                 break;
 
@@ -116,25 +167,71 @@ public class SellerStation : MonoBehaviour, IInteractable
                     Despawn();
                     break;
                 }
-                MoveTowards(despawnPoint.position);
+                isWalking = WalkTowards(despawnPoint.position);
                 if (HasArrivedAt(despawnPoint.position))
                 {
                     Despawn();
                 }
                 break;
         }
+
+        UpdateBob(isWalking);
     }
 
-    private void MoveTowards(Vector3 target)
+    /// <summary>Turns towards the target, and walks once roughly facing it. Returns true if he moved.</summary>
+    private bool WalkTowards(Vector3 target)
     {
         Vector3 flatTarget = new Vector3(target.x, transform.position.y, target.z);
-        transform.position = Vector3.MoveTowards(transform.position, flatTarget, moveSpeed * Time.deltaTime);
-
         Vector3 direction = flatTarget - transform.position;
+
         if (direction.sqrMagnitude > 0.001f)
         {
-            transform.rotation = Quaternion.LookRotation(direction);
+            Quaternion wanted = FacingRotation(direction);
+            TurnTowards(wanted);
+
+            // Still mostly facing the wrong way - finish turning before stepping.
+            if (Quaternion.Angle(transform.rotation, wanted) > 45f)
+            {
+                return false;
+            }
         }
+
+        transform.position = Vector3.MoveTowards(transform.position, flatTarget, moveSpeed * Time.deltaTime);
+        return true;
+    }
+
+    private Quaternion FacingRotation(Vector3 direction)
+    {
+        return Quaternion.LookRotation(direction) * Quaternion.Euler(0f, modelFacingOffset, 0f);
+    }
+
+    private void TurnTowards(Quaternion wanted)
+    {
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, wanted, turnSpeed * Time.deltaTime);
+    }
+
+    private static Vector3 Flatten(Vector3 vector)
+    {
+        return new Vector3(vector.x, 0f, vector.z);
+    }
+
+    private void UpdateBob(bool isWalking)
+    {
+        if (model == null)
+        {
+            return;
+        }
+
+        if (!isWalking)
+        {
+            walkTimer = 0f;
+            model.localPosition = Vector3.MoveTowards(model.localPosition, modelRestPosition, Time.deltaTime);
+            return;
+        }
+
+        walkTimer += Time.deltaTime;
+        float lift = Mathf.Abs(Mathf.Sin(walkTimer * stepsPerSecond * Mathf.PI)) * bobHeight;
+        model.localPosition = modelRestPosition + Vector3.up * lift;
     }
 
     private bool HasArrivedAt(Vector3 target)
